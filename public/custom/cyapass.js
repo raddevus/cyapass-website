@@ -329,9 +329,9 @@ function addOrEditSiteKey(){
 
 function editSiteKey(){
 	
-	//if ($("#AddSiteKeyModal").data.currentSiteKey !== null){
-		//var localSiteKey = $("#AddSiteKeyModal").data.currentSiteKey;
-		console.log(localSiteKey);
+	console.log(localSiteKey);
+    var itemVal = $("#SiteKeyItem").val();
+    localSiteKey = new SiteKey(itemVal);
 		localSiteKey.HasSpecialChars = $("#addSpecialCharsCheckboxDlg").prop("checked");
 		localSiteKey.HasUpperCase = $("#addUppercaseCheckboxDlg").prop("checked");
 		if ($("#setMaxLengthCheckboxDlg").prop("checked")){
@@ -340,6 +340,7 @@ function editSiteKey(){
 		else{
 			localSiteKey.MaxLength = 0;
 		}
+    console.log(localSiteKey);
 		replaceSiteKeyInList(localSiteKey);
 		saveToLocalStorage();
 		
