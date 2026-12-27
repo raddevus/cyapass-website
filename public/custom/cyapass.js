@@ -393,6 +393,11 @@ function addSiteKey(){
 	 $("#SiteListBox option:last").prop("selected",true);
 	 sortSiteKeys();
 	 siteListBoxChangeHandler();
+   // 2026-12-26 Added code to insure newly added itme is selected
+    var siteListBox = document.getElementById('#SiteListBox');
+    console.log(`######### ${atob(item.Key)} #######`);
+    siteListBox.value = atob(item.Key);
+    siteListBox.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 function okExportHandler(){
