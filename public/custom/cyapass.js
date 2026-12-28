@@ -46,10 +46,8 @@ function generateAllPosts(){
 		for (var y = 0; y < numOfCells; y++)
 		{
 			allPosts.push(new Point({x:(centerPoint * x) - (postWidth / 2),y:(centerPoint * y) - (postWidth / 2)}));
-			//console.log(allPosts[allPosts.length-1]);
 		}
 	}
-	console.log("generateAllPosts() post count: " + allPosts.length);
 }
 
 function drawPosts(){
@@ -101,7 +99,6 @@ function getMousePos(evt) {
 	var currentPoint = {};
 	currentPoint.x = evt.clientX - rect.left;
 	currentPoint.y = evt.clientY - rect.top;
-	console.log(currentPoint);
 	return currentPoint;
 }
 
@@ -115,7 +112,6 @@ function mouseDownHandler(event){
 	drawHighlight();
 	drawUserShape();
 	generatePassword();
-	//console.log("mouseDown");
 }
 
 function selectNewPoint(event){
@@ -124,11 +120,9 @@ function selectNewPoint(event){
 	if (hitTestIdx == -1){
 		return;
 	}
-	console.log("hitTestIdx : " + hitTestIdx);
 	currentPoint = allPosts[hitTestIdx]; // this sets it to the exact values of the post center
 	us.append(currentPoint, Math.trunc(hitTestIdx + (hitTestIdx * Math.trunc(hitTestIdx / numOfCells) * 10)));
 	us.CalculateGeometricValue();
-	console.log(currentPoint.x + " : " + currentPoint.y);
 }
 
 function drawHighlight(){
@@ -162,21 +156,17 @@ function generatePassword(){
 		return;
 	}
 	ComputeHashBytes(selectedItemText);
-	console.log(`PASSWORD 1 ====> ${pwd}`);
 	
 	if (multiHashSettings.multiHashIsOn){
 		var hashLoopCount = 0;
 		while (hashLoopCount < multiHashSettings.multiHashCount){
 			ComputeHashBytes(pwd);
-			console.log(`PASSWORD --> ${pwd}`);
 			hashLoopCount++;
 		}
 	}
 	
-	console.log("ComputeHashBytes() : " + pwd);
 
 	addUppercaseLetter();
-	console.log ("pwd 1: " + pwd);
 	if ($("#addSpecialCharsCheckBox").attr('checked') || $("#addSpecialCharsCheckBox").prop('checked')){
 		addSpecialChars();
 	}
@@ -216,11 +206,8 @@ function setMaxLength(){
 }
 
 function ComputeHashBytes(selectedItemText){
-	console.log("computing hash...");
-	console.log("selectedItemText : " + selectedItemText);
 	var hashValue = sha256(us.PointValue + selectedItemText);
 	pwdBuffer = hashValue;
-	console.log(hashValue);
 	pwd = hashValue;
 }
 
@@ -230,16 +217,13 @@ function addToClipboardButtonClick(){
 }
 
 function siteListBoxChangeHandler(){
-	console.log("change handler...");
 	var itemKey = $("#SiteListBox option:selected").val();
-	console.log("itemKey : " + itemKey);
 	var currentSiteKey = getExistingSiteKey(getEncodedKey(itemKey));
 
 	if (currentSiteKey !== null){
 		$("#addUppercaseCheckBox").prop("checked", currentSiteKey.HasUpperCase);
 		$("#addSpecialCharsCheckBox").prop("checked", currentSiteKey.HasSpecialChars);
 		$("#maxLengthCheckBox").prop("checked", currentSiteKey.MaxLength > 0);
-		console.log(currentSiteKey.MaxLength);
 		if (currentSiteKey.MaxLength > 0){
 			$("#maxLength").val(currentSiteKey.MaxLength);
 		}
@@ -255,7 +239,6 @@ function getExistingSiteKey(encodedKey){
 	// is less work in this method (and specifically the for loop)
 	for (var i = 0; i < allSiteKeys.length; i++){
 		if (allSiteKeys[i].Key === encodedKey){
-			console.log("found one : " + encodedKey);
 			return allSiteKeys[i];
 		}
 	}
@@ -298,10 +281,8 @@ function editButtonClick(){
 	
 	$("#siteKeyErrMsg").text("");
 	var editItem = $("#SiteListBox option:selected").val();
-	console.log("editItem : " + editItem);
 	$("#SiteKeyItem").val(editItem);
 	
-	console.log("encodedKey : " + getEncodedKey(editItem));
 	localSiteKey = getExistingSiteKey(getEncodedKey(editItem));
 	setAddDialogControlValues(localSiteKey);
 	isAddKey = false;
@@ -329,7 +310,6 @@ function addOrEditSiteKey(){
 
 function editSiteKey(){
 	
-	console.log(localSiteKey);
     var itemVal = $("#SiteKeyItem").val();
     localSiteKey = new SiteKey(itemVal);
 		localSiteKey.HasSpecialChars = $("#addSpecialCharsCheckboxDlg").prop("checked");
@@ -340,7 +320,6 @@ function editSiteKey(){
 		else{
 			localSiteKey.MaxLength = 0;
 		}
-    console.log(localSiteKey);
 		replaceSiteKeyInList(localSiteKey);
 		saveToLocalStorage();
 		
@@ -366,38 +345,63 @@ function sortSiteKeys(){
 
 function addSiteKey(){
 
-	console.log("addSiteKey 1");
+  console.log("...in addSiteKey()...");
 	$("#siteKeyErrMsg").text("");
 	var clearTextItemKey = $("#SiteKeyItem").val();
-	var item = new SiteKey(clearTextItemKey);
-	item.HasSpecialChars = $("#addSpecialCharsCheckboxDlg").prop("checked");
-	item.HasUpperCase = $("#addUppercaseCheckboxDlg").prop("checked");
-	if ($("#setMaxLengthCheckboxDlg").prop("checked")){
-		item.MaxLength = $("#maxLengthDlg").val();
-	}
-
-	if (item.Key !== null && item.Key !== ""){
-		var localOption = new Option(clearTextItemKey, clearTextItemKey, false, true);
-		$('#SiteListBox').append($(localOption) );
-		$("#SiteKeyItem").val("");
+  var result = getExistingSiteKey(btoa(clearTextItemKey)); 
+  if (result != null){
+    console.log("result != null");
 		$('#SiteListBox').val(clearTextItemKey).change();
-		allSiteKeys.push(item);
-		saveToLocalStorage();
 		$('#AddSiteKeyModal').modal('hide');
-	}
-	else{
-		$("#siteKeyErrMsg").text("Please type a valid site/key.");
-	}
-	initAddDialogControlValues();
-	$("#AddSiteKeyModal").data.currentSiteKey = null;
-	 $("#SiteListBox option:last").prop("selected",true);
-	 sortSiteKeys();
-	 siteListBoxChangeHandler();
-   // 2026-12-26 Added code to insure newly added itme is selected
-    var siteListBox = document.getElementById('#SiteListBox');
-    console.log(`######### ${atob(item.Key)} #######`);
-    siteListBox.value = atob(item.Key);
-    siteListBox.dispatchEvent(new Event('change', { bubbles: true }));
+    return;
+  }
+  else{
+    console.log("else...");
+    var item = new SiteKey(clearTextItemKey);
+    item.HasSpecialChars = $("#addSpecialCharsCheckboxDlg").prop("checked");
+    item.HasUpperCase = $("#addUppercaseCheckboxDlg").prop("checked");
+    if ($("#setMaxLengthCheckboxDlg").prop("checked")){
+      item.MaxLength = $("#maxLengthDlg").val();
+    }
+
+    if (item.Key !== null && item.Key !== ""){
+      var localOption = new Option(clearTextItemKey, clearTextItemKey, false, true);
+      $('#SiteListBox').append($(localOption) );
+      $("#SiteKeyItem").val("");
+      $('#SiteListBox').val(clearTextItemKey).change();
+      allSiteKeys.push(item);
+      saveToLocalStorage();
+      $('#AddSiteKeyModal').modal('hide');
+        const option = document.querySelector(
+      `#SiteListBox option[value="${CSS.escape(String(atob(item.Key)))}"]`);
+    if (option) {
+      option.selected = true;
+    }
+    }
+    else{
+      $("#siteKeyErrMsg").text("Please type a valid site/key.");
+    }
+    if (item.Key !== null && item.Key !== ""){
+      initAddDialogControlValues();
+      $("#AddSiteKeyModal").data.currentSiteKey = null;
+      //$("#SiteListBox option:last").prop("selected",true);
+      sortSiteKeys();
+      // 2026-12-26 Added code to insure newly added itme is selected
+        var siteListBox = document.querySelector("#SiteListBox");
+        siteListBox.value = atob(item.Key);
+    //    siteListBox.dispatchEvent(new Event('change', { bubbles: true }));
+      siteListBoxChangeHandler();
+      saveLastSelectedSiteKey(item.Key);
+
+          const option = document.querySelector(
+        `#SiteListBox option[value="${CSS.escape(String(atob(item.Key)))}"]`);
+      if (option) {
+        option.selected = true;
+      }
+    }
+  }
+
+
 }
 
 function okExportHandler(){
@@ -426,7 +430,6 @@ function importSiteKeys(secretId){
 	// let url = localBaseUrl + "Cya/GetData?key=" + secretId;
 	// let url = nlBaseUrl + "Cya/GetData?key=" + secretId;
 	let url = transferUrl + "Cya/GetData?key=" + secretId;
-	console.log(`url: ${url}`);
 	fetch(url, {
 		method: 'GET',
 		})
@@ -434,9 +437,7 @@ function importSiteKeys(secretId){
 		.then(data => {
 			if (data.success == true){
 				let originalHmac = data.cyabucket.hmac;
-				console.log(`originalHmac : ${originalHmac}`);
 				let currentHmac = generateHmac(data.cyabucket.data,data.cyabucket.iv);
-				console.log(currentHmac);
 				if (originalHmac !== currentHmac){
 					alert("Oiginal MAC doesn't match!\nEither the data has been corrupted or you're using an incorrect password.\nCannot import.");
 					return;
@@ -469,7 +470,6 @@ function saveOnlyNewSiteKeys(newSiteKeys){
 	
 function encryptSiteKeys(){
 	let siteKeysAsString = localStorage.getItem("siteKeys");
-	//console.log(`siteKeysAsString : ${siteKeysAsString}`);
 	let encrypted = encryptFromText(siteKeysAsString);
 	return encrypted;
 }
@@ -580,7 +580,6 @@ function importButtonHandler(){
 }
 
 function loadSiteKeyList(item){
-	console.log("loadSiteKeyList item : " + item.Key);
 	var localOption = new Option(getDecodedKey(item.Key), getDecodedKey(item.Key), false, false);
 		$('#SiteListBox').append($(localOption) );
 }
@@ -590,16 +589,12 @@ function addUppercaseLetter(){
 
 	if (target === null || target === ""){ return;}
 	if ($("#addUppercaseCheckBox").attr('checked') || $("#addUppercaseCheckBox").prop('checked')){
-		console.log("checked");
 		
 		var foundChar = "";
 		for (var i =0; i < target.length;i++){
-			//console.log("target.length : " + target.length);
 			if (isNaN(target[i])){
-				console.log(target[i]);
 				foundChar = target[i];
 				target[i].toUpperCase();// = target[i].toUpperCase();
-				console.log(target[i].toUpperCase());
 				i = target.length;
 			}
 		}
@@ -611,26 +606,20 @@ function addUppercaseLetter(){
 	else{
 		pwd = target.toLowerCase();
 	}
-	console.log("adduppercaseletter...");
 }
 
 function addSpecialChars(){
-	console.log("addSpecialChars...");
 	var specialChars = $("#specialChars").val();
 	if (specialChars == null || specialChars == ""){ return;}
 	var target = pwd;
 	if (target === null || target == ""){ return;}
 
 	if ($("#addSpecialCharsCheckBox").attr('checked') || $("#addSpecialCharsCheckBox").prop('checked')){
-		console.log("special chars...");
 		var charOffset = 2;
         var localPwd = target.substring(0, charOffset);
-		console.log("target : " + target);
 		localPwd += specialChars;
-		console.log("1 localPwd : " + localPwd);
 		// we take the entire length of the string - specialChars (for the added char(s))
 		localPwd = localPwd + target.substring(2, target.length - specialChars.length);
-		console.log("2 localPwd : " + localPwd);
 		pwd = localPwd;
 	}
 	else{
@@ -640,7 +629,6 @@ function addSpecialChars(){
 
 function handleEnterKey(e){
 	if(e.which == 13) {
-		console.log("Im in there..");
 		addOrEditSiteKey();
 	}
 }
@@ -648,7 +636,6 @@ var selectedItem;
 function deleteButtonClick(){
 	//
 	selectedItem = $("#SiteListBox option:selected").text();
-	console.log(selectedItem);
 	if (selectedItem !== null && selectedItem !== ""){
 		$("#siteKeyDelMsg").text("Click [OK] to delete the site/key: ");
 		$("#siteKeyDelValue").text(selectedItem);
@@ -670,8 +657,6 @@ function clearButtonClick(){
 }
 
 function deleteSiteKey(){
-	console.log("selectedItem : " );
-	console.log(selectedItem);
 	var removeItem = "#SiteListBox option[value='" + selectedItem + "']";
 	$(removeItem).remove();
 	deleteItemFromLocalStorage(getEncodedKey(selectedItem));
@@ -686,7 +671,6 @@ function deleteSiteKey(){
 function removeAllKeysFromLocalStorage()
 {
 	localStorage.removeItem('siteKeys'); 
-	console.log("success remove!");
 }
 
 function saveToLocalStorage()
@@ -694,8 +678,6 @@ function saveToLocalStorage()
   // Put the object into storage
 
   localStorage.setItem('siteKeys', JSON.stringify(allSiteKeys));
-  console.log(JSON.stringify(allSiteKeys));
-  console.log("wrote siteKeys to localStorage");
   
 }
 
@@ -721,11 +703,9 @@ function getMultiHashFromLocalStorage(){
 }
 
 function deleteItemFromLocalStorage(encodedKey){
-	console.log("Removing : " + encodedKey);
 	for (var i =0; i < allSiteKeys.length;i++){
 		if (encodedKey == allSiteKeys[i].Key){
 			allSiteKeys.splice(i,1);
-			console.log("i : " + i);
 			saveToLocalStorage();
 			initSiteKeys();
 		}
@@ -745,9 +725,7 @@ function initSiteKeys(){
 		
 		for (var j = 0; j < allSiteKeys.length;j++)
 		{
-			console.log(allSiteKeys[j].Key);
 			loadSiteKeyList(allSiteKeys[j]);
-			console.log(allSiteKeys[j].Key);
 		}
 		sortSiteKeys();
 	}
@@ -826,7 +804,6 @@ function initApp(){
 }
 
 function setLastSelectedSiteKey(){
-	console.log("in setLastSelected...");
 	let lastSelected = localStorage.getItem("lastSelectedKey");
 	if (lastSelected === null && lastSelected !== ""){
 		// select first item
@@ -840,7 +817,6 @@ function setLastSelectedSiteKey(){
 
 function saveLastSelectedSiteKey(encodedSiteKey){
 	if (isInit){return;}
-	console.log("saving last site key...");
 	localStorage.setItem("lastSelectedKey",encodedSiteKey);
 }
 
@@ -853,13 +829,11 @@ function drawLine(p, p2, color, lineWidth, isUsingOffset){
 	if (isUsingOffset != undefined && isUsingOffset){
 		ctx.moveTo(p.x + offset/2, p.y+offset/2);
 		ctx.lineTo(p2.x + offset/2, p2.y+offset/2);
-		console.log("using offset...");
 	}
 	else{
 		ctx.moveTo(p.x,p.y);
 		ctx.lineTo(p2.x, p2.y);
 	}
-	// console.log ("p.x : " + p.x + " p.y : " + p.y + " p2.x : " + p2.x + " p2.y : " +  p2.y);
 	ctx.stroke();
 	ctx.strokeStyle = currentStrokeStyle;
 	ctx.globalAlpha = 1;
@@ -874,7 +848,6 @@ function drawBackground() {
 
 function SiteKey(initKey){
 	if (typeof(initKey) === "object"){
-		console.log("In if...");
 		this.MaxLength =  initKey.MaxLength || 0;
 		this.HasSpecialChars = initKey.HasSpecialChars || false;
 		this.HasUpperCase = initKey.HasUpperCase || false;
@@ -882,7 +855,6 @@ function SiteKey(initKey){
 		
 	}
 	else{
-		console.log("In else...");
 		this.MaxLength =  0;
 		this.HasSpecialChars = false;
 		this.HasUpperCase = false;
@@ -927,17 +899,14 @@ function UserPath(){
 				this.allPoints[this.allPoints.length - 1].y == this.currentPoint.y)
                 {
                     // user clicked the same point twice
-					console.log("clicked same point twice: return");
                     return;
                 }
-			console.log("postValue + this.previousPostValue : " + (postValue + this.previousPostValue));
 			if (this.isSegmentUnique(postValue + this.previousPostValue)){
 				// segment has never been added to add it.
 				this.allSegments.push(new Segment(this.allPoints[this.allPoints.length-1], this.currentPoint, postValue + this.previousPostValue));
 			}
 		}
 		this.allPoints.push(this.currentPoint);
-		console.log("allPoints.length : " + this.allPoints.length);
 		this.previousPostValue = postValue;
 	}
 	
@@ -957,6 +926,5 @@ function UserPath(){
 		for (var i =0; i < this.allSegments.length;i++){
 			this.PointValue += this.allSegments[i].PointValue;
 		}
-		console.log(this.PointValue);
 	}
 }
